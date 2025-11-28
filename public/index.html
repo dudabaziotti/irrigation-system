@@ -58,12 +58,10 @@
         <pre id="logContent" style="max-height: 300px; overflow-y: auto;"></pre>
     </div>
 
-    <!-- Firebase SDK v8 (mais estável) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     
     <script>
-        // Função para adicionar logs na tela
         function addLog(message, type = 'info') {
             const logContent = document.getElementById('logContent');
             const timestamp = new Date().toLocaleTimeString('pt-BR');
@@ -89,24 +87,21 @@
 
         addLog('Iniciando Firebase...');
 
-        // Inicializa Firebase
         try {
             firebase.initializeApp(firebaseConfig);
             const db = firebase.firestore();
             addLog('Firebase inicializado com sucesso!', 'success');
-            updateStatus('✅ Firebase conectado!', 'success');
+            updateStatus('Firebase conectado!', 'success');
             
-            // Testa a conexão
             setTimeout(() => {
                 fetchSensorData(db);
             }, 1000);
             
         } catch (error) {
             addLog(`Erro ao inicializar Firebase: ${error.message}`, 'error');
-            updateStatus('❌ Erro ao conectar Firebase', 'error');
+            updateStatus('Erro ao conectar Firebase', 'error');
         }
 
-        // Função para buscar dados
         function fetchSensorData(db) {
             const tableBody = document.querySelector("#sensorData tbody");
             tableBody.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
@@ -120,8 +115,8 @@
                     
                     if (snapshot.empty) {
                         addLog('Nenhum documento encontrado em "garden"', 'error');
-                        tableBody.innerHTML = '<tr><td colspan="3">❌ Nenhuma planta encontrada</td></tr>';
-                        updateStatus('⚠️ Nenhum dado no Firestore', 'error');
+                        tableBody.innerHTML = '<tr><td colspan="3"> Nenhuma planta encontrada</td></tr>';
+                        updateStatus(' Nenhum dado no Firestore', 'error');
                         return;
                     }
 
@@ -172,18 +167,18 @@
                                     tableBody.appendChild(row);
                                 });
 
-                                updateStatus(`✅ ${totalReadings} leituras carregadas`, 'success');
+                                updateStatus(` ${totalReadings} leituras carregadas`, 'success');
                             })
                             .catch((error) => {
                                 addLog(`Erro ao buscar leituras de "${plantId}": ${error.code} - ${error.message}`, 'error');
-                                updateStatus(`❌ Erro: ${error.message}`, 'error');
+                                updateStatus(`Erro: ${error.message}`, 'error');
                             });
                     });
                 })
                 .catch((error) => {
                     addLog(`Erro ao buscar coleção "garden": ${error.code} - ${error.message}`, 'error');
-                    tableBody.innerHTML = `<tr><td colspan="3">❌ Erro: ${error.message}</td></tr>`;
-                    updateStatus(`❌ Erro: ${error.message}`, 'error');
+                    tableBody.innerHTML = `<tr><td colspan="3"> Erro: ${error.message}</td></tr>`;
+                    updateStatus(`Erro: ${error.message}`, 'error');
                 });
         }
     </script>
