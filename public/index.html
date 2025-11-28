@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Firebase</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background: #4CAF50;
+            color: white;
+        }
+        #status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>Teste de Conexão Firebase</h1>
+    <div id="status" class="info">Inicializando...</div>
+    
+    <h2>Leituras de Sensores</h2>
+    <table id="sensorData">
+        <thead>
+            <tr>
+                <th>Planta</th>
+                <th>Umidade</th>
+                <th>Data/Hora</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td colspan="3">Aguardando dados...</td></tr>
+        </tbody>
+    </table>
+
+    <div id="logs" style="margin-top: 20px; padding: 10px; background: #fff; border: 1px solid #ddd;">
+        <h3>Logs:</h3>
+        <pre id="logContent" style="max-height: 300px; overflow-y: auto;"></pre>
+    </div>
+
+    <!-- Firebase SDK v8 (mais estável) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <script>
+        // Função para adicionar logs na tela
+        function addLog(message, type = 'info') {
+            const logContent = document.getElementById('logContent');
+            const timestamp = new Date().toLocaleTimeString('pt-BR');
+            const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : '📝';
+            logContent.innerHTML += `[${timestamp}] ${icon} ${message}\n`;
+            logContent.scrollTop = logContent.scrollHeight;
+            console.log(message);
+        }
+
+        function updateStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = type;
+        }
+        const firebaseConfig = {
+            apiKey: "AIzaSyCBJRKxpzQKCDiYTS5kY8XxHtySNoWElmA",
+            authDomain: "irrigation-system-64c7d.firebaseapp.com",
+            projectId: "irrigation-system-64c7d",
+            storageBucket: "irrigation-system-64c7d.firebasestorage.app",
+            messagingSenderId: "745510977142",
+            appId: "1:745510977142:web:9ee4b04608d9a9ad8c6957"
+        };
+
+        addLog('Iniciando Firebase...');
+
+        // Inicializa Firebase
+        try {
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.firestore();
+            addLog('Firebase inicializado com sucesso!', 'success');
+            updateStatus('✅ Firebase conectado!', 'success');
+            
+            // Testa a conexão
+            setTimeout(() => {
+                fetchSensorData(db);
+            }, 1000);
+            
+        } catch (error) {
+            addLog(`Erro ao inicializar Firebase: ${error.message}`, 'error');
+            updateStatus('❌ Erro ao conectar Firebase', 'error');
+        }
+
+        // Função para buscar dados
+        function fetchSensorData(db) {
+            const tableBody = document.querySelector("#sensorData tbody");
+            tableBody.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
+
+            addLog('Buscando coleção "garden"...');
+
+            db.collection("garden")
+                .get()
+                .then((snapshot) => {
+                    addLog(`Documentos encontrados na coleção "garden": ${snapshot.size}`);
+                    
+                    if (snapshot.empty) {
+                        addLog('Nenhum documento encontrado em "garden"', 'error');
+                        tableBody.innerHTML = '<tr><td colspan="3">❌ Nenhuma planta encontrada</td></tr>';
+                        updateStatus('⚠️ Nenhum dado no Firestore', 'error');
+                        return;
+                    }
+
+                    tableBody.innerHTML = "";
+                    let totalReadings = 0;
+
+                    snapshot.forEach((doc) => {
+                        const plantId = doc.id;
+                        addLog(`Planta encontrada: "${plantId}"`);
+                        addLog(`Dados da planta: ${JSON.stringify(doc.data())}`);
+                        
+                        const readingsRef = db.collection("garden").doc(plantId).collection("readings");
+
+                        readingsRef
+                            .orderBy("timestamp", "desc")
+                            .limit(20)
+                            .get()
+                            .then((readingsSnapshot) => {
+                                addLog(`Leituras em "${plantId}": ${readingsSnapshot.size}`);
+                                totalReadings += readingsSnapshot.size;
+                                
+                                if (readingsSnapshot.empty) {
+                                    addLog(`Nenhuma leitura em "${plantId}/readings"`, 'error');
+                                    return;
+                                }
+
+                                readingsSnapshot.forEach((readingDoc) => {
+                                    const data = readingDoc.data();
+                                    addLog(`Leitura: moisture=${data.moisture}, timestamp=${data.timestamp}`);
+                                    
+                                    const row = document.createElement("tr");
+
+                                    let formattedDate = 'N/A';
+                                    if (data.timestamp) {
+                                        try {
+                                            formattedDate = data.timestamp.toDate().toLocaleString('pt-BR');
+                                        } catch (e) {
+                                            formattedDate = 'Erro na data';
+                                            addLog(`Erro ao formatar data: ${e.message}`, 'error');
+                                        }
+                                    }
+
+                                    row.innerHTML = `
+                                        <td>${plantId}</td>
+                                        <td>${data.moisture ? data.moisture.toFixed(1) : 'N/A'}%</td>
+                                        <td>${formattedDate}</td>
+                                    `;
+                                    tableBody.appendChild(row);
+                                });
+
+                                updateStatus(`✅ ${totalReadings} leituras carregadas`, 'success');
+                            })
+                            .catch((error) => {
+                                addLog(`Erro ao buscar leituras de "${plantId}": ${error.code} - ${error.message}`, 'error');
+                                updateStatus(`❌ Erro: ${error.message}`, 'error');
+                            });
+                    });
+                })
+                .catch((error) => {
+                    addLog(`Erro ao buscar coleção "garden": ${error.code} - ${error.message}`, 'error');
+                    tableBody.innerHTML = `<tr><td colspan="3">❌ Erro: ${error.message}</td></tr>`;
+                    updateStatus(`❌ Erro: ${error.message}`, 'error');
+                });
+        }
+    </script>
+</body>
+</html>
