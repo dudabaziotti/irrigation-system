@@ -3,59 +3,308 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teste Firebase</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+    <title>Sistema de Irrigação Inteligente</title>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #e8fed6 100%);
+            min-height: 100vh;
             padding: 20px;
-            background: #f0f0f0;
         }
-        table {
-            width: 100%;
-            background: white;
-            border-collapse: collapse;
-            margin-top: 20px;
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
         }
-        th, td {
-            padding: 12px;
-            border: 1px solid #ddd;
-            text-align: left;
+
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
         }
-        th {
-            background: #4CAF50;
-            color: white;
+
+        h1 {
+            color: #2d3748;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
         }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 1.1em;
+        }
+
         #status {
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            margin-top: 15px;
+            animation: fadeIn 0.5s;
         }
-        .success { background: #d4edda; color: #155724; }
-        .error { background: #f8d7da; color: #721c24; }
-        .info { background: #d1ecf1; color: #0c5460; }
+
+        .success { 
+            background: linear-gradient(135deg, #d4f1f4 0%, #b5ead7 100%);
+            color: #065f46;
+        }
+        .error { 
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+            color: #7f5539;
+        }
+        .info { 
+            background: linear-gradient(135deg, #dfe6e9 0%, #b2bec3 100%);
+            color: #2d3436;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .plant-name {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .moisture-value {
+            font-size: 2.5em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #16a085 0%, #2ecc71 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .moisture-bar {
+            width: 100%;
+            height: 25px;
+            background: #e2e8f0;
+            border-radius: 50px;
+            overflow: hidden;
+            position: relative;
+            margin: 15px 0;
+        }
+
+        .moisture-fill {
+            height: 100%;
+            border-radius: 50px;
+            transition: width 1s ease-out, background 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .moisture-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(255, 255, 255, 0.3), 
+                transparent
+            );
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .level-low { background: linear-gradient(90deg, #fab1a0 0%, #ffeaa7 100%); }
+        .level-medium { background: linear-gradient(90deg, #74b9ff 0%, #a29bfe 100%); }
+        .level-high { background: linear-gradient(90deg, #55efc4 0%, #81ecec 100%); }
+
+        .timestamp {
+            color: #718096;
+            font-size: 0.9em;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .status-dry { background: #fee; color: #c53030; }
+        .status-ok { background: #def7ec; color: #047857; }
+        .status-wet { background: #dbeafe; color: #1e40af; }
+
+        .logs-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.5s;
+        }
+
+        .logs-section h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        #logContent {
+            background: #1a202c;
+            color: #a0aec0;
+            padding: 20px;
+            border-radius: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        #logContent::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #logContent::-webkit-scrollbar-track {
+            background: #2d3748;
+            border-radius: 10px;
+        }
+
+        #logContent::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 10px;
+        }
+
+        #logContent::-webkit-scrollbar-thumb:hover {
+            background: #718096;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+        }
+
+        .empty-state .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
-    <h1>Teste de Conexão Firebase</h1>
-    <div id="status" class="info">Inicializando...</div>
-    
-    <h2>Leituras de Sensores</h2>
-    <table id="sensorData">
-        <thead>
-            <tr>
-                <th>Planta</th>
-                <th>Umidade</th>
-                <th>Data/Hora</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr><td colspan="3">Aguardando dados...</td></tr>
-        </tbody>
-    </table>
+    <div class="container">
+        <header>
+            <h1><span class="icon">🌱</span> Sistema de Irrigação Inteligente</h1>
+            <p class="subtitle">Monitoramento em tempo real dos sensores de umidade</p>
+            <div id="status" class="info">
+                <span class="loading"></span>
+                <span>Inicializando conexão...</span>
+            </div>
+        </header>
 
-    <div id="logs" style="margin-top: 20px; padding: 10px; background: #fff; border: 1px solid #ddd;">
-        <h3>Logs:</h3>
-        <pre id="logContent" style="max-height: 300px; overflow-y: auto;"></pre>
+        <div class="grid" id="plantsGrid">
+            <div class="empty-state">
+                <div class="icon">💧</div>
+                <p>Carregando dados dos sensores...</p>
+            </div>
+        </div>
+
+        <div class="logs-section">
+            <h3>Logs do Sistema</h3>
+            <pre id="logContent"></pre>
+        </div>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -65,17 +314,31 @@
         function addLog(message, type = 'info') {
             const logContent = document.getElementById('logContent');
             const timestamp = new Date().toLocaleTimeString('pt-BR');
-            const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : '📝';
-            logContent.innerHTML += `[${timestamp}] ${icon} ${message}\n`;
+            logContent.innerHTML += `[${timestamp}] ${message}\n`;
             logContent.scrollTop = logContent.scrollHeight;
             console.log(message);
         }
 
-        function updateStatus(message, type = 'info') {
+        function updateStatus(message, type = 'info', showLoading = false) {
             const status = document.getElementById('status');
-            status.textContent = message;
             status.className = type;
+            status.innerHTML = showLoading 
+                ? `<span class="loading"></span><span>${message}</span>`
+                : `<span>${message}</span>`;
         }
+
+        function getMoistureLevel(moisture) {
+            if (moisture < 20) return 'low';
+            if (moisture < 60) return 'medium';
+            return 'high';
+        }
+
+        function getMoistureStatus(moisture) {
+            if (moisture < 20) return { class: 'status-dry', text: 'Seco - Irrigar' };
+            if (moisture < 60) return { class: 'status-ok', text: 'Normal' };
+            return { class: 'status-wet', text: 'Úmido' };
+        }
+
         const firebaseConfig = {
             apiKey: "AIzaSyCBJRKxpzQKCDiYTS5kY8XxHtySNoWElmA",
             authDomain: "irrigation-system-64c7d.firebaseapp.com",
@@ -91,7 +354,7 @@
             firebase.initializeApp(firebaseConfig);
             const db = firebase.firestore();
             addLog('Firebase inicializado com sucesso!', 'success');
-            updateStatus('Firebase conectado!', 'success');
+            updateStatus('Conectado ao Firebase', 'success');
             
             setTimeout(() => {
                 fetchSensorData(db);
@@ -103,9 +366,10 @@
         }
 
         function fetchSensorData(db) {
-            const tableBody = document.querySelector("#sensorData tbody");
-            tableBody.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
-
+            const plantsGrid = document.getElementById('plantsGrid');
+            plantsGrid.innerHTML = '';
+            
+            updateStatus('Carregando dados...', 'info', true);
             addLog('Buscando coleção "garden"...');
 
             db.collection("garden")
@@ -115,28 +379,30 @@
                     
                     if (snapshot.empty) {
                         addLog('Nenhum documento encontrado em "garden"', 'error');
-                        tableBody.innerHTML = '<tr><td colspan="3"> Nenhuma planta encontrada</td></tr>';
-                        updateStatus(' Nenhum dado no Firestore', 'error');
+                        plantsGrid.innerHTML = `
+                            <div class="empty-state">
+                                <div class="icon">🌵</div>
+                                <p>Nenhuma planta cadastrada no sistema</p>
+                            </div>
+                        `;
+                        updateStatus('Nenhum dado no Firestore', 'error');
                         return;
                     }
 
-                    tableBody.innerHTML = "";
                     let totalReadings = 0;
+                    let processedPlants = 0;
 
                     snapshot.forEach((doc) => {
                         const plantId = doc.id;
                         addLog(`Planta encontrada: "${plantId}"`);
-                        addLog(`Dados da planta: ${JSON.stringify(doc.data())}`);
                         
                         const readingsRef = db.collection("garden").doc(plantId).collection("readings");
 
                         readingsRef
                             .orderBy("timestamp", "desc")
-                            .limit(20)
                             .get()
                             .then((readingsSnapshot) => {
-                                addLog(`Leituras em "${plantId}": ${readingsSnapshot.size}`);
-                                totalReadings += readingsSnapshot.size;
+                                processedPlants++;
                                 
                                 if (readingsSnapshot.empty) {
                                     addLog(`Nenhuma leitura em "${plantId}/readings"`, 'error');
@@ -145,39 +411,56 @@
 
                                 readingsSnapshot.forEach((readingDoc) => {
                                     const data = readingDoc.data();
-                                    addLog(`Leitura: moisture=${data.moisture}, timestamp=${data.timestamp}`);
+                                    totalReadings++;
                                     
-                                    const row = document.createElement("tr");
-
+                                    const moisture = data.moisture || 0;
+                                    const level = getMoistureLevel(moisture);
+                                    const status = getMoistureStatus(moisture);
+                                    
                                     let formattedDate = 'N/A';
                                     if (data.timestamp) {
                                         try {
                                             formattedDate = data.timestamp.toDate().toLocaleString('pt-BR');
                                         } catch (e) {
-                                            formattedDate = 'Erro na data';
-                                            addLog(`Erro ao formatar data: ${e.message}`, 'error');
+                                            formattedDate = 'Data indisponível';
                                         }
                                     }
 
-                                    row.innerHTML = `
-                                        <td>${plantId}</td>
-                                        <td>${data.moisture ? data.moisture.toFixed(1) : 'N/A'}%</td>
-                                        <td>${formattedDate}</td>
+                                    const card = document.createElement('div');
+                                    card.className = 'card';
+                                    card.innerHTML = `
+                                        <div class="card-header">
+                                            <div class="plant-name">🪴 ${plantId}</div>
+                                            <div class="moisture-value">${moisture.toFixed(1)}%</div>
+                                        </div>
+                                        <div class="moisture-bar">
+                                            <div class="moisture-fill level-${level}" style="width: ${moisture}%"></div>
+                                        </div>
+                                        <div class="status-indicator ${status.class}">${status.text}</div>
+                                        <div class="timestamp">${formattedDate}</div>
                                     `;
-                                    tableBody.appendChild(row);
+                                    plantsGrid.appendChild(card);
+                                    
+                                    addLog(`${plantId}: ${moisture.toFixed(1)}% - ${status.text}`);
                                 });
 
-                                updateStatus(` ${totalReadings} leituras carregadas`, 'success');
+                                if (processedPlants === snapshot.size) {
+                                    updateStatus(`${totalReadings} leitura(s) carregada(s)`, 'success');
+                                }
                             })
                             .catch((error) => {
-                                addLog(`Erro ao buscar leituras de "${plantId}": ${error.code} - ${error.message}`, 'error');
-                                updateStatus(`Erro: ${error.message}`, 'error');
+                                addLog(`Erro ao buscar leituras de "${plantId}": ${error.message}`, 'error');
                             });
                     });
                 })
                 .catch((error) => {
-                    addLog(`Erro ao buscar coleção "garden": ${error.code} - ${error.message}`, 'error');
-                    tableBody.innerHTML = `<tr><td colspan="3"> Erro: ${error.message}</td></tr>`;
+                    addLog(`Erro ao buscar coleção "garden": ${error.message}`, 'error');
+                    plantsGrid.innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">⚠️</div>
+                            <p>Erro ao carregar dados: ${error.message}</p>
+                        </div>
+                    `;
                     updateStatus(`Erro: ${error.message}`, 'error');
                 });
         }
